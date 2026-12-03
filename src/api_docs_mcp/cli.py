@@ -76,7 +76,8 @@ def cmd_generate(a):
     out = Path(a.out) if a.out else default_out
     files = []
     if a.format in ("postman", "all"):
-        files += core.write_postman(data, name, out)
+        variables = dict(pair.split('=', 1) for pair in (getattr(a, 'env_var', None) or []))
+        files += core.write_postman(data, name, out, variables)
     if a.format in ("soapui", "all"):
         files.append(core.write_soapui(data, name, out))
     print(f"{len(data['eps'])} endpoints (source: {data['kind']}) ->")
@@ -150,6 +151,7 @@ def main(argv=None):
     p.add_argument("--format", choices=["postman", "soapui", "all"], default="all")
     p.add_argument("--out", help="output folder (default: <project>/api-docs)")
     p.add_argument("--name", help="collection / project name")
+    p.add_argument("--env-var", action="append", metavar="KEY=VALUE", help="add a Postman environment variable (repeatable; nonsecret defaults only)")
     p.add_argument("--base-url", help="e.g. http://localhost:8000")
     p.set_defaults(fn=cmd_generate)
 

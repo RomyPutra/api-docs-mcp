@@ -26,10 +26,12 @@ MAX_SPEC_BYTES = 10 * 1024 * 1024
 
 # --------------------------------------------------------------------------- helpers
 def iter_files(root: Path, *exts):
-    for p in root.rglob("*"):
-        if (p.is_file() and p.suffix in exts and p.suffix.lower() != ".zip"
-                and not (set(p.parts) & SKIP_DIRS)):
-            yield p
+    for parent, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and d != "vendor")
+        for name in sorted(files):
+            p = Path(parent, name)
+            if p.suffix in exts and p.suffix.lower() != ".zip" and not p.is_symlink():
+                yield p
 
 
 def humanize(name: str) -> str:
@@ -341,7 +343,8 @@ def scan_node(root: Path):
         text = f.read_text(encoding="utf-8", errors="ignore")
         found = []
         for m in express.finditer(text):
-            found.append((m.group(1), m.group(2)))
+            if '${' not in m.group(2):  # Express template expressions aren't literal paths
+                found.append((m.group(1), m.group(2)))
         cm = ctrl.search(text)
         if cm is not None:
             for m in nest.finditer(text):
@@ -478,14 +481,39 @@ def collect(source, base_url=None, prefer="auto", auto_index=False):
                      "include_router()/app.use() are NOT resolved; verify paths.")
     if kind in ("codegraph", "scan"):
         base = base_url or "http://localhost:8000"
-    return dict(title=title, eps=eps, auth=auth, base_url=base, kind=kind, notes=notes)
+    return dict(title=title, eps=[normalize_endpoint(ep) for ep in eps], auth=auth, base_url=base, kind=kind, notes=notes)
+
+
+def normalize_endpoint(ep):
+    """Validate the shared renderer contract for every discovery backend."""
+    for key in ("method", "path", "folder", "name"):
+        if not isinstance(ep.get(key), str) or not ep[key]:
+            raise ValueError(f"Endpoint requires a nonempty {key}")
+    if ep['method'].lower() not in HTTP or not ep['path'].startswith('/'):
+        raise ValueError(f"Invalid endpoint: {ep['method']} {ep['path']}")
+    result = dict(ep, method=ep['method'].upper())
+    for key in ('headers', 'query'):
+        pairs = ep.get(key, [])
+        if not isinstance(pairs, list) or not all(isinstance(p, (list, tuple)) and len(p) == 2 for p in pairs):
+            raise ValueError(f"Endpoint {key} must be a list of pairs")
+        result[key] = [(str(k), str(v)) for k, v in pairs]
+    if not isinstance(ep.get('path_vars', {}), dict):
+        raise ValueError('Endpoint path_vars must be an object')
+    result.update(path_vars={str(k): str(v) for k, v in ep.get('path_vars', {}).items()},
+                  desc=ep.get('desc') or '', body=ep.get('body'), body_mode=ep.get('body_mode'))
+    if result['body'] is not None and result['body_mode'] not in ('json', 'urlencoded', 'formdata'):
+        raise ValueError('Unsupported endpoint body mode')
+    return result
 
 
 def slugify(name):
     return re.sub(r"[^\w\-]+", "_", name).strip("_").lower()
 
 
-def write_postman(data, name, out: Path):
+def write_postman(data, name, out: Path, extra_vars=None):
+    extra_vars = extra_vars or {}
+    if any(not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', key) or key in ('base_url', 'token') for key in extra_vars):
+        raise ValueError('Extra environment variables require identifiers other than base_url and token')
     out.mkdir(parents=True, exist_ok=True)
     slug = slugify(name)
     if not slug:
@@ -497,7 +525,7 @@ def write_postman(data, name, out: Path):
             {"key": "token", "value": "{{token}}", "type": "string"}
         ]}
     _write_text_atomic(c, json.dumps(build_collection(name, data["eps"], auth), indent=2))
-    _write_text_atomic(e, json.dumps(build_environment(name, data["base_url"], {}), indent=2))
+    _write_text_atomic(e, json.dumps(build_environment(name, data["base_url"], extra_vars), indent=2))
     return [str(c), str(e)]
 
 

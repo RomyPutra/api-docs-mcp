@@ -26,7 +26,7 @@ Not published yet? Install from the source folder or GitHub instead:
 
 ```bash
 pipx install /path/to/api-docs-mcp
-pipx install git+https://github.com/RomyPutra/api-docs-mcp.git
+pipx install git+https://github.com/RomyPutra/api-docs-mcp
 ```
 
 Open a **new terminal** so the `api-docs` command is on your PATH. Check with `api-docs --version`.
@@ -129,7 +129,7 @@ non-HTTP(S) URLs are rejected.
 | ASP.NET Core / Web API (via CodeGraph) | attribute routes, `[controller]` prefix resolved | `[FromQuery]`, `[FromBody]` DTO properties, path params |
 | Laravel (via CodeGraph) | `Route::get/post`, groups, prefixes, `resource` / `apiResource` (5 REST routes) | `FormRequest::rules()` to JSON body |
 | CodeIgniter 3, Spring, Django, Rails, Go, ... (via CodeGraph) | whatever CodeGraph resolves | empty `{}` body for POST/PUT/PATCH |
-| Any OpenAPI / Swagger source | full | schemas to examples, bearer/apiKey auth |
+| OpenAPI / Swagger | explicit paths and common parameters | schema examples, bearer/header API-key templates |
 | FastAPI, Flask, Express, NestJS (no CodeGraph) | built-in scanner | Pydantic models (Python only) |
 
 ## Troubleshooting
@@ -154,8 +154,8 @@ snippet by hand.
 ## Known limits
 
 - Reads CodeGraph's SQLite file (`.codegraph/codegraph.db`) directly. That schema is internal to CodeGraph and may change;
-  on any error `api-docs` falls back to OpenAPI / scan and says so. Tested with CodeGraph 1.6.7.
-- Body examples are built for C# DTOs and Laravel FormRequests only.
+  the adapter checks the required node/edge columns and reports an incompatible index. Compatibility is based on the SQLite layout, not a guarantee for every CodeGraph release.
+- Source-derived bodies are best-effort examples, not guaranteed valid inputs. Dynamic validators and mounted router prefixes may need manual correction.
 - Not yet tested: CodeIgniter 3 route naming, ASP.NET Framework (Web API 2), VB.NET, importing the SoapUI file into SoapUI.
 - Auth is not detected from code: set `token` in the Postman environment (or SoapUI project property).
 - SoapUI output is REST only. SOAP / WSDL generation is not implemented.
@@ -183,7 +183,7 @@ fields could not be inferred. They are not guaranteed to satisfy application-spe
 
 ## Compatibility and security notes
 
-- **Python:** 3.10 or newer. CI currently targets Python 3.10, 3.11, and 3.12 on Ubuntu; Windows and macOS are not yet covered by CI.
+- **Python:** 3.10 or newer. CI is configured for Python 3.10–3.12 on Ubuntu, Windows and macOS; check the workflow results for the revision you use.
 - **MCP transport:** local stdio server (`api-docs serve`). The install helper currently writes configuration for Claude Code, Cursor, Claude Desktop, Windsurf, and Gemini CLI; Codex configuration is printed for manual entry. Other clients may work with a compatible stdio configuration but are not specifically validated here.
 - **Discovery:** CodeGraph index, OpenAPI JSON/YAML, then best-effort Python/Node static scanning (depending on the selected preference and available source). Static scanning may omit framework-composed prefixes.
 - **Network:** when given a remote OpenAPI URL, the tool makes an outbound HTTP(S) request, follows HTTP redirects, enforces a 15-second timeout and 10 MiB response limit, and rejects redirects to non-HTTP(S) schemes. Do not provide URLs to untrusted/internal services unless that network access is intended.

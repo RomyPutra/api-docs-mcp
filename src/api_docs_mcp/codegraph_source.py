@@ -85,6 +85,11 @@ class _Graph:
         return "\n".join(self.lines(file_path)[max(start - 1, 0):end])
 
     def routes(self):
+        for table, required in (("nodes", {"id", "name", "file_path", "kind", "qualified_name", "start_line", "end_line", "language"}),
+                                ("edges", {"source", "target", "kind"})):
+            columns = {row[1] for row in self.db.execute(f"pragma table_info({table})")}
+            if not required <= columns:
+                raise sqlite3.DatabaseError(f"unsupported CodeGraph schema: missing {table} columns {sorted(required - columns)}")
         return self.db.execute("select id, name, file_path from nodes where kind='route' order by file_path, start_line").fetchall()
 
     def handler(self, route_id):

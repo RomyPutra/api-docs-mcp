@@ -25,6 +25,10 @@ classifiers = [
     "Topic :: Software Development :: Testing",
 ]
 
+[project.urls]
+Repository = "https://github.com/RomyPutra/api-docs-mcp"
+Issues = "https://github.com/RomyPutra/api-docs-mcp/issues"
+
 [project.scripts]
 api-docs = "api_docs_mcp.cli:main"
 api-docs-mcp = "api_docs_mcp.cli:main"
