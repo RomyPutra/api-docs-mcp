@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest an improvement or capability.
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Explain what you are trying to accomplish.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: output
+    attributes:
+      label: Relevant output or workflow
+      options:
+        - Postman collection/environment
+        - SoapUI REST project
+        - SOAP/WSDL support
+        - MCP server/client integration
+        - CLI or installation
+        - Other
+    validations:
+      required: true

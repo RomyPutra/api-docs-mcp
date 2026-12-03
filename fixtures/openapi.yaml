@@ -1,0 +1,11 @@
+openapi: 3.0.0
+info:
+  title: YAML Fixture API
+  version: 1.0.0
+paths:
+  /status:
+    get:
+      summary: Status
+      responses:
+        '200':
+          description: OK

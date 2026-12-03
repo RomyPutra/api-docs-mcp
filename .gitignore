@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+__pycache__/
+
+# Build and test output
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Generated assets and local configuration
+.codegraph/
+api-docs/
+.mcp.json
+.cursor/
+.gemini/
+*.postman_collection.json
+*.postman_environment.json
+*-soapui-project.xml
+
+# Local archives
+*.zip
