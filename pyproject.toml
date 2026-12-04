@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "MCP server + CLI that generates Postman and SoapUI files from your API project (uses CodeGraph when available)"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.2,<2", "pyyaml>=6"]
+dependencies = ["mcp>=1.2,<3", "pyyaml>=6"]
 keywords = ["mcp", "postman", "soapui", "openapi", "codegraph", "laravel", "aspnet"]
 license = {file = "LICENSE"}
 classifiers = [
